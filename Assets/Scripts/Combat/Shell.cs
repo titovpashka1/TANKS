@@ -57,6 +57,9 @@ public class Shell : MonoBehaviour
         TankHealth tank = hit.collider.GetComponentInParent<TankHealth>();
         if (tank != null) tank.TakeShell(owner, damage, penetration, transform.forward, hit);
 
+        Destructible destructible = hit.collider.GetComponentInParent<Destructible>();
+        if (destructible != null) destructible.Break(transform.forward);
+
         if (hitEffectPrefab != null)
             Destroy(Instantiate(hitEffectPrefab, hit.point, Quaternion.LookRotation(hit.normal)), hitEffectLifetime);
         if (hitSound != null)

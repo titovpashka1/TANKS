@@ -160,6 +160,7 @@ GameObject:
   - component: {fileID: 6979404485154844085}
   - component: {fileID: 3561731687012929139}
   - component: {fileID: 816887951118024217}
+  - component: {fileID: 3748848517389774857}
   m_Layer: 0
   m_Name: EnemyTank
   m_TagString: Untagged
@@ -244,6 +245,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TankTurret
   turret: {fileID: 6508258012304972431}
   gun: {fileID: 194229782731568687}
+  sight: {fileID: 0}
   rotateSpeed: 30
   elevateSpeed: 25
   gunUp: 20
@@ -312,6 +314,32 @@ MonoBehaviour:
   viewDistance: 50
   shootAngle: 1.5
   reactionTime: 1.2
+--- !u!114 &3748848517389774857
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2292776330646912821}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46d0fd186efcb0d4d9dfbde15342359d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankDamage
+  repairTime: 8
+  kitCooldown: 40
+  fireDuration: 8
+  fireDamagePercent: 2
+  holeMaterial: {fileID: 2100000, guid: 83fd1e32823a7624abf1dd2c812248d7, type: 2}
+  scratchMaterial: {fileID: 2100000, guid: 9f0697c243b0be44aafadd2f15cbdb21, type: 2}
+  markSize: 0.35
+  breakableParts: []
+  leftTrack: {fileID: 0}
+  rightTrack: {fileID: 0}
+  fireEffectPrefab: {fileID: 0}
+  smokeEffectPrefab: {fileID: 0}
+  wreckEffectPrefab: {fileID: 0}
+  engineEffectPoint: {fileID: 0}
 --- !u!1 &3178773248019500427
 GameObject:
   m_ObjectHideFlags: 0

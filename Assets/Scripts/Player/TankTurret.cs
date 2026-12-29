@@ -6,6 +6,7 @@ public class TankTurret : MonoBehaviour
 {
     [SerializeField] private Transform turret;          // объект Turret, крутится влево-вправо
     [SerializeField] private Transform gun;             // объект Gun, поднимается и опускается
+    [SerializeField] private Transform sight;           // откуда смотрит снайперский прицел (не обязательно)
     [SerializeField] private float rotateSpeed = 45f;   // градусов в секунду
     [SerializeField] private float elevateSpeed = 25f;
     [SerializeField] private float gunUp = 20f;         // максимум вверх
@@ -18,6 +19,9 @@ public class TankTurret : MonoBehaviour
 
     public Transform Turret => turret;
     public Transform Gun => gun;
+    public Transform Sight => sight;
+    public float RotateSpeed => rotateSpeed;
+    public float SpeedFactor { get; set; } = 1f; // 0 - башню заклинило, меняет TankDamage
     public float TraverseAmount { get; private set; } // 0 - башня стоит, 1 - крутится на полной скорости
 
     // На сколько градусов ствол ещё не доведён до цели
@@ -47,7 +51,7 @@ public class TankTurret : MonoBehaviour
         // Считаем в координатах корпуса: корпус повернулся - башня поехала вместе с ним
         Vector3 toTarget = transform.InverseTransformDirection(aimPoint - turret.position);
         float targetYaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
-        float newYaw = Mathf.MoveTowardsAngle(yaw, targetYaw, rotateSpeed * Time.deltaTime);
+        float newYaw = Mathf.MoveTowardsAngle(yaw, targetYaw, rotateSpeed * SpeedFactor * Time.deltaTime);
         TraverseAmount = Mathf.Abs(Mathf.DeltaAngle(yaw, newYaw)) / (rotateSpeed * Time.deltaTime);
         yaw = newYaw;
         turret.localRotation = Quaternion.Euler(0f, yaw, 0f);

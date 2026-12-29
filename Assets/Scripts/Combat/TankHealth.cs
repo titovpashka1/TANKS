@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public enum HitResult { Penetrated, Blocked, Ricochet }
+public enum ArmorSide { Front, Side, Rear, Top }
 
 // Вешать на корневой объект любого танка. Прочность и броня как в WoT.
 public class TankHealth : MonoBehaviour
@@ -27,12 +28,22 @@ public class TankHealth : MonoBehaviour
     // Кто стрелял, в кого попал, результат, урон
     public static event Action<GameObject, TankHealth, HitResult, float> ShellHit;
 
+    private TankDamage modules;
+
     public bool IsPlayer => isPlayer;
     public bool IsDead { get; private set; }
     public float Health { get; private set; }
     public float MaxHealth => maxHealth;
+    public float ArmorFront => armorFront;
+    public float ArmorSideValue => armorSide;
+    public float ArmorRear => armorRear;
 
-    private void Awake() => Health = maxHealth;
+    private void Awake()
+    {
+        Health = maxHealth;
+        modules = GetComponent<TankDamage>();
+    }
+
     private void OnEnable() => All.Add(this);
     private void OnDisable() => All.Remove(this);
 
@@ -41,6 +52,7 @@ public class TankHealth : MonoBehaviour
         if (IsDead) return;
 
         float angle = Vector3.Angle(-direction, hit.normal);
+        ArmorSide side = GetSide(hit);
         HitResult result;
         float dealt = 0f;
 
@@ -51,7 +63,7 @@ public class TankHealth : MonoBehaviour
         else
         {
             // Чем острее угол, тем толще броня на пути снаряда
-            float effectiveArmor = GetArmor(hit) / Mathf.Cos(angle * Mathf.Deg2Rad);
+            float effectiveArmor = GetArmor(side) / Mathf.Cos(angle * Mathf.Deg2Rad);
             result = penetration >= effectiveArmor ? HitResult.Penetrated : HitResult.Blocked;
         }
 
@@ -62,21 +74,53 @@ public class TankHealth : MonoBehaviour
         }
 
         ShellHit?.Invoke(attacker, this, result, dealt);
-        if (Health <= 0f) Die();
+        if (modules != null) modules.OnShellHit(result, side, hit, direction);
+        if (Health <= 0f) Die(false);
     }
 
-    private float GetArmor(RaycastHit hit)
+    public void TakeFire(float damage)
     {
-        // Считаем сторону у той детали, в которую попали: у башни свой лоб, у корпуса свой
+        if (IsDead) return;
+        Health = Mathf.Max(0f, Health - damage);
+        if (Health <= 0f) Die(false);
+    }
+
+    public void ExplodeAmmo()
+    {
+        if (IsDead) return;
+        Health = 0f;
+        Die(true);
+    }
+
+    private static ArmorSide GetSide(RaycastHit hit)
+    {
+        // Сторона считается у той детали, в которую попали: у башни свой лоб, у корпуса свой
         Vector3 normal = hit.collider.transform.InverseTransformDirection(hit.normal);
-        if (normal.z > 0.7f) return armorFront;
-        if (normal.z < -0.7f) return armorRear;
-        return armorSide;
+        if (Mathf.Abs(normal.y) > 0.85f) return ArmorSide.Top;
+        if (Mathf.Abs(normal.x) > Mathf.Abs(normal.z)) return ArmorSide.Side;
+        return normal.z > 0f ? ArmorSide.Front : ArmorSide.Rear;
     }
 
-    private void Die()
+    private float GetArmor(ArmorSide side)
     {
+        switch (side)
+        {
+            case ArmorSide.Front: return armorFront;
+            case ArmorSide.Side: return armorSide;
+            default: return armorRear;
+        }
+    }
+
+    private void Die(bool ammoExploded)
+    {
+        if (IsDead) return;
         IsDead = true;
+
+        // Обгоревший корпус остаётся на поле как укрытие
+        foreach (MeshRenderer part in GetComponentsInChildren<MeshRenderer>())
+            part.material.color = new Color(0.08f, 0.08f, 0.08f);
+
+        if (modules != null) modules.OnTankDestroyed(ammoExploded);
 
         foreach (MonoBehaviour script in GetComponents<MonoBehaviour>())
             if (script != this) script.enabled = false;
@@ -86,10 +130,6 @@ public class TankHealth : MonoBehaviour
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
         }
-
-        // Обгоревший корпус остаётся на поле как укрытие
-        foreach (MeshRenderer part in GetComponentsInChildren<MeshRenderer>())
-            part.material.color = new Color(0.08f, 0.08f, 0.08f);
 
         if (destroyEffectPrefab != null)
             Destroy(Instantiate(destroyEffectPrefab, transform.position, Quaternion.identity), destroyEffectLifetime);

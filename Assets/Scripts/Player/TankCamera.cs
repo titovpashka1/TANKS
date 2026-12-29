@@ -15,9 +15,10 @@ public class TankCamera : MonoBehaviour
     [SerializeField] private float sniperFov = 15f;
     [SerializeField] private float sniperHeight = 0.55f; // над центром башни
 
-    private const float AimDistance = 300f;
+    private const float AimDistance = 500f;
 
     private Camera cam;
+    private TankHealth targetHealth;
     private float yaw;
     private float pitch = 12f;
     private float distance = 12f;
@@ -27,9 +28,13 @@ public class TankCamera : MonoBehaviour
     public bool SniperMode { get; private set; }
 
     private Vector3 Pivot => target.transform.position + Vector3.up * pivotHeight;
-    private Vector3 SniperPosition => target.Turret.position + Vector3.up * sniperHeight;
+    private Vector3 SniperPosition => target.Sight != null
+        ? target.Sight.position
+        : target.Turret.position + Vector3.up * sniperHeight;
 
     private void Awake() => cam = GetComponent<Camera>();
+
+    public void SetTarget(TankTurret tank) => target = tank;
 
     private void Start()
     {
@@ -39,6 +44,7 @@ public class TankCamera : MonoBehaviour
             enabled = false;
             return;
         }
+        targetHealth = target.GetComponent<TankHealth>();
         yaw = target.transform.eulerAngles.y;
         aimPoint = target.transform.position + target.transform.forward * AimDistance;
         Cursor.lockState = CursorLockMode.Locked;
@@ -49,6 +55,7 @@ public class TankCamera : MonoBehaviour
     private void LateUpdate()
     {
         if (target == null) return;
+        if (SniperMode && targetHealth != null && targetHealth.IsDead) SetSniperMode(false);
         ReadInput();
         MoveCamera();
         UpdateAim();
@@ -72,13 +79,13 @@ public class TankCamera : MonoBehaviour
             return;
         }
 
-        if (Keyboard.current != null && Keyboard.current.leftShiftKey.wasPressedThisFrame)
+        if (Keyboard.current != null && Keyboard.current.leftShiftKey.wasPressedThisFrame && !IsTargetDead())
             SetSniperMode(!SniperMode);
 
         float scroll = mouse.scroll.ReadValue().y;
         if (scroll > 0f && !SniperMode)
         {
-            if (distance <= minDistance) SetSniperMode(true);
+            if (distance <= minDistance) SetSniperMode(!IsTargetDead());
             else distance = Mathf.Max(minDistance, distance - 2f);
         }
         else if (scroll < 0f)
@@ -92,6 +99,8 @@ public class TankCamera : MonoBehaviour
         yaw += delta.x;
         pitch = Mathf.Clamp(pitch - delta.y, -20f, SniperMode ? 25f : 60f);
     }
+
+    private bool IsTargetDead() => targetHealth != null && targetHealth.IsDead;
 
     private void SetSniperMode(bool on)
     {

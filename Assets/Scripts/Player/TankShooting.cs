@@ -1,5 +1,7 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Random = UnityEngine.Random;
 
 // Вешать на корневой объект танка. Игрок стреляет ЛКМ, враг - через TryFire().
 // Разброс растёт от движения, поворота и выстрела, а потом сводится, как в WoT.
@@ -34,6 +36,15 @@ public class TankShooting : MonoBehaviour
     private Rigidbody rb;
     private float nextShotTime;
 
+    public event Action Fired;
+
+    // Меняет TankDamage, когда повреждены орудие или боеукладка
+    public float SpreadFactor { get; set; } = 1f;
+    public float ReloadFactor { get; set; } = 1f;
+    public bool GunBroken { get; set; }
+
+    public float Damage => damage;
+    public float Penetration => penetration;
     public float Spread { get; private set; }
     public float ReloadLeft => Mathf.Max(0f, nextShotTime - Time.time);
     public float ReloadTime => reloadTime;
@@ -66,6 +77,8 @@ public class TankShooting : MonoBehaviour
             target += turnSpread * Mathf.Clamp01(Mathf.Abs(rb.angularVelocity.y) / FullTurn);
         }
 
+        target *= SpreadFactor;
+
         if (Spread < target)
             Spread = Mathf.MoveTowards(Spread, target, 8f * Time.deltaTime);
         else
@@ -83,14 +96,14 @@ public class TankShooting : MonoBehaviour
 
     public bool TryFire()
     {
-        if (Time.time < nextShotTime) return false;
+        if (GunBroken || Time.time < nextShotTime) return false;
         if (shellPrefab == null || firePoint == null)
         {
             Debug.LogWarning("TankShooting: не назначен Shell Prefab или Fire Point", this);
             return false;
         }
 
-        nextShotTime = Time.time + reloadTime;
+        nextShotTime = Time.time + reloadTime * ReloadFactor;
 
         Vector2 offset = Random.insideUnitCircle * Spread;
         Quaternion rotation = firePoint.rotation * Quaternion.Euler(offset.y, offset.x, 0f);
@@ -99,6 +112,7 @@ public class TankShooting : MonoBehaviour
             damage * Random.Range(0.75f, 1.25f), penetration * Random.Range(0.75f, 1.25f));
 
         Spread += shotSpread;
+        Fired?.Invoke();
 
         if (shootEffectPrefab != null)
         {

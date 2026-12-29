@@ -20,6 +20,10 @@ public class TankMovement : MonoBehaviour
     private float currentSpeed;
     private float currentTurn;
 
+    public float MaxSpeed => moveSpeed;
+    public float TurnSpeed => turnSpeed;
+    public float PowerFactor { get; set; } = 1f; // 0 - танк обездвижен, меняет TankDamage
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -45,11 +49,11 @@ public class TankMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float targetSpeed = moveInput * (moveInput >= 0f ? moveSpeed : reverseSpeed);
+        float targetSpeed = PowerFactor * moveInput * (moveInput >= 0f ? moveSpeed : reverseSpeed);
         bool speedingUp = targetSpeed * currentSpeed >= 0f && Mathf.Abs(targetSpeed) > Mathf.Abs(currentSpeed);
         currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed,
             (speedingUp ? acceleration : braking) * Time.fixedDeltaTime);
-        currentTurn = Mathf.MoveTowards(currentTurn, turnInput * turnSpeed, turnAcceleration * Time.fixedDeltaTime);
+        currentTurn = Mathf.MoveTowards(currentTurn, PowerFactor * turnInput * turnSpeed, turnAcceleration * Time.fixedDeltaTime);
 
         // Скорость по Y не трогаем, за неё отвечает гравитация
         Vector3 velocity = transform.forward * currentSpeed;
